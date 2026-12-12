@@ -1,8 +1,17 @@
 import telebot
 from groq import Groq
 import os
+import threading
+from flask import Flask
 
-# Бот будет искать эти переменные в настройках Render
+# --- НАСТРОЙКА ВЕБ-СЕРВЕРА (ОБМАНКА ДЛЯ RENDER) ---
+app = Flask(__name__)
+
+@app.route('/')
+def health_check():
+    return "Bot is alive!", 200
+
+# --- НАСТРОЙКА БОТА ---
 TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN')
 GROQ_API_KEY = os.environ.get('GROQ_API_KEY')
 
@@ -35,6 +44,14 @@ def handle_message(message):
         print(f"Ошибка: {e}")
         bot.reply_to(message, "Ой, у меня что-то заклинило... 🥺 Попробуй еще разик!")
 
-if __name__ == '__main__':
+def run_bot():
     print("Бот-фембойчик запущен! ✨")
     bot.infinity_polling()
+
+# --- ЗАПУСК ---
+if __name__ == '__main__':
+    # Бот запускается в фоне
+    threading.Thread(target=run_bot, daemon=True).start()
+    # А это нужно, чтобы Render видел "сайт"
+    port = int(os.environ.get('PORT', 10000))
+    app.run(host='0.0.0.0', port=port)
