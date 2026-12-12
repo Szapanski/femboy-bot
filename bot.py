@@ -1,17 +1,10 @@
 import telebot
 from groq import Groq
 import os
-import threading
-from flask import Flask
+from flask import Flask, request
 
-# --- НАСТРОЙКА ВЕБ-СЕРВЕРА (ОБМАНКА ДЛЯ RENDER) ---
 app = Flask(__name__)
 
-@app.route('/')
-def health_check():
-    return "Bot is alive!", 200
-
-# --- НАСТРОЙКА БОТА ---
 TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN')
 GROQ_API_KEY = os.environ.get('GROQ_API_KEY')
 
@@ -44,14 +37,21 @@ def handle_message(message):
         print(f"Ошибка: {e}")
         bot.reply_to(message, "Ой, у меня что-то заклинило... 🥺 Попробуй еще разик!")
 
-def run_bot():
-    print("Бот-фембойчик запущен! ✨")
-    bot.infinity_polling()
+# --- НАСТРОЙКА ВЕБХУКА ---
+@app.route('/' + TELEGRAM_TOKEN, methods=['POST'])
+def getMessage():
+    json_string = request.get_data().decode('utf-8')
+    update = telebot.types.Update.de_json(json_string)
+    bot.process_new_updates([update])
+    return "!", 200
 
-# --- ЗАПУСК ---
+@app.route("/")
+def webhook():
+    bot.remove_webhook()
+    # Твой адрес на Render
+    bot.set_webhook(url='https://femboy-bot-0u3q.onrender.com/' + TELEGRAM_TOKEN)
+    return "Бот работает!", 200
+
 if __name__ == '__main__':
-    # Бот запускается в фоне
-    threading.Thread(target=run_bot, daemon=True).start()
-    # А это нужно, чтобы Render видел "сайт"
     port = int(os.environ.get('PORT', 10000))
     app.run(host='0.0.0.0', port=port)
