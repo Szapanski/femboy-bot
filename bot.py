@@ -48,7 +48,6 @@ def getMessage():
 @app.route("/")
 def webhook():
     bot.remove_webhook()
-    # Твой адрес на Render
     bot.set_webhook(url='https://femboy-bot-0u3q.onrender.com/' + TELEGRAM_TOKEN)
     return "Бот работает!", 200
 
